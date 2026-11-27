@@ -12,13 +12,12 @@
 import Resolver from "@forge/resolver";
 import api, { route, webTrigger, fetch } from "@forge/api";
 import { getToken, rotateToken } from "../token.js";
-import { recentIngests } from "../store.js";
+import { latestReplay, recentIngests } from "../store.js";
 import { canView } from "../jira.js";
 import recorded, { followUp } from "../demo/recorded-session.js";
 
 const resolver = new Resolver();
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]{1,9}-[1-9][0-9]{0,8}$/;
-const REPLAY_ID = /^replay-[a-z0-9]{4,12}-[a-z0-9]{1,8}$/;
 
 async function isAdmin() {
   const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, {
@@ -38,6 +37,8 @@ resolver.define("getSetup", async () => {
     recent: await recentIngests(15),
     recorded: { startedAt: recorded.startedAt, testsTotal: recorded.testsTotal, filesTotal: recorded.filesTotal },
     followUp: { testsTotal: followUp.testsTotal },
+    // The newest first-part replay, if its follow-up has not been sent yet.
+    lastReplay: await latestReplay().then((r) => (r && r.testsTotal < followUp.testsTotal ? { issueKey: r.issueKey } : null)),
   };
 });
 
@@ -59,14 +60,14 @@ resolver.define("replay", async ({ payload }) => {
   const token = await getToken();
   if (!token) return { error: "Create the ingest token first." };
 
-  // The follow-up continues an earlier replay: same session id, so the web trigger replaces that
-  // receipt. The id must look like one this page made; the web trigger itself refuses a session
-  // that already reports to another work item.
+  // The follow-up continues the newest replay on this work item: same session id, so the web
+  // trigger replaces that receipt, as it does when the real hook sends again after a later turn.
   let sessionId = `replay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   let source = recorded;
   if (payload?.part === "followUp") {
-    sessionId = String(payload?.sessionId ?? "");
-    if (!REPLAY_ID.test(sessionId)) return { error: "Send the recorded session first." };
+    const last = await latestReplay(issueKey);
+    if (!last) return { error: `Send the recorded session to ${issueKey} first.` };
+    sessionId = last.sessionId;
     source = followUp;
   }
   const body = { ...source, issueKey, sessionId };

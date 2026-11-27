@@ -44,7 +44,6 @@ function App() {
   const [token, setToken] = useState(null);
   const [issueKey, setIssueKey] = useState("");
   const [replay, setReplay] = useState(null);
-  const [first, setFirst] = useState(null);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
@@ -81,21 +80,21 @@ function App() {
       if (r.error) setError(r.error);
       else {
         setReplay(r);
-        // Remember where the first part went, so the follow-up continues the same session.
-        setFirst(r.status === 200 ? { issueKey: r.sent.issueKey, sessionId: r.sent.sessionId } : null);
         await load();
       }
     });
 
   const sendFollowUp = () =>
     run("followUp", async () => {
-      const r = await invoke("replay", { issueKey: first.issueKey, sessionId: first.sessionId, part: "followUp" });
+      const r = await invoke("replay", { issueKey: first.issueKey, part: "followUp" });
       if (r.error) setError(r.error);
       else {
         setReplay(r);
         await load();
       }
     });
+
+  const first = setup && !setup.error ? setup.lastReplay : null;
 
   if (setup && setup.error) return <SectionMessage appearance="error"><Text>{setup.error}</Text></SectionMessage>;
   if (!setup) return error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : <Spinner label="Loading" />;
@@ -174,7 +173,7 @@ function App() {
             </Text>
             <Inline>
               <LoadingButton isLoading={busy === "followUp"} onClick={sendFollowUp}>
-                Send what the agent did next
+                Send what the agent did next to {first.issueKey}
               </LoadingButton>
             </Inline>
           </Stack>

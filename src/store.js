@@ -127,6 +127,20 @@ export async function receiptsForProject(projectKey, limit = 200) {
   return res.rows.map(fromDb);
 }
 
+/**
+ * The newest receipt the setup page's replay created (session ids starting with "replay-"),
+ * optionally on one work item. The follow-up replay continues that session.
+ */
+export async function latestReplay(issueKey = null) {
+  await ensureSchema();
+  const q = issueKey
+    ? sql.prepare("SELECT session_id, issue_key, payload FROM receipts WHERE session_id LIKE 'replay-%' AND issue_key = ? ORDER BY id DESC LIMIT 1").bindParams(issueKey)
+    : sql.prepare("SELECT session_id, issue_key, payload FROM receipts WHERE session_id LIKE 'replay-%' ORDER BY id DESC LIMIT 1");
+  const res = await q.execute();
+  const r = res.rows[0];
+  return r ? { sessionId: r.session_id, issueKey: r.issue_key, testsTotal: JSON.parse(r.payload).testsTotal } : null;
+}
+
 export async function receiptById(id) {
   await ensureSchema();
   const res = await sql.prepare("SELECT * FROM receipts WHERE id = ?").bindParams(id).execute();
