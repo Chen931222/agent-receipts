@@ -1,0 +1,94 @@
+modules:
+  jira:issuePanel:
+    - key: agent-receipts-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Agent Receipts
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:adminPage:
+    - key: agent-receipts-setup
+      resource: setup
+      resolver:
+        function: setup-resolver
+      render: native
+      title: Agent Receipts
+  webtrigger:
+    - key: receipt-ingest
+      function: ingest
+      response:
+        type: dynamic
+  rovo:agent:
+    - key: agent-receipts-agent
+      name: Agent Receipts
+      description: Answers what AI coding agents did on Jira work items, from the
+        receipts their sessions sent.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - What did the agent do on PAY-7, and did its tests pass?
+        - Which PAY work items have an agent receipt that is not verified?
+      actions:
+        - get-receipts
+        - find-unverified
+  action:
+    - key: get-receipts
+      name: Get agent receipts for a work item
+      function: rovo-get-receipts
+      actionVerb: GET
+      description: List the agent sessions that reported on one Jira work item, with
+        their test runs, files changed, tokens and approval.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The work item key, for example PAY-7.
+    - key: find-unverified
+      name: Find work items with unverified agent work
+      function: rovo-find-unverified
+      actionVerb: GET
+      description: In one project, list work items whose latest agent receipt has a
+        failing last test run, no test run, or no current approval.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example PAY.
+  function:
+    - key: ingest
+      handler: functions.ingest
+    - key: panel-resolver
+      handler: functions.panelHandler
+    - key: setup-resolver
+      handler: functions.setupHandler
+    - key: rovo-get-receipts
+      handler: functions.getReceipts
+    - key: rovo-find-unverified
+      handler: functions.findUnverified
+  sql:
+    - key: main
+      engine: mysql
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: setup
+    path: src/frontend/setup.jsx
+  - key: agent-prompt
+    path: src/prompts
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - address: "*.hello.atlassian-dev.net"
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/32311dc6-2d91-47e6-800c-8ea7196414ce
