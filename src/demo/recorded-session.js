@@ -4,7 +4,7 @@
  * On 2026-11-26 a Claude Code subagent (version 2.1.330) added partial refunds to a small demo
  * repository on branch PAY-7-partial-refunds, test-first. This is the receipt the hook built from that
  * session's transcript with `node hook/agent-receipt.mjs --dry-run`, unchanged. The demo repository
- * (agent-receipts-demo-shop, commit "PAY-7: partial refunds") is kept alongside this app.
+ * is github.com/Chen931222/agent-receipts-demo-shop (commit "PAY-7: partial refunds").
  *
  * The first test run shows 14 failed and 3 passed: the new tests before the implementation. The
  * agent piped the output (npm test 2>&1 | tail), which hides the exit status; the result comes from

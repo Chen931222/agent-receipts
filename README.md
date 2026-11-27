@@ -35,7 +35,7 @@ Jira settings → Apps → **Agent Receipts**:
 2. Under "Try it without Claude Code", enter a work item key and press **Send recorded session**. The app posts a recorded real Claude Code session to its own web trigger with the token, exactly as the hook does, and shows the body it sent and the answer.
 3. Open the work item: the receipt is in the **Agent Receipts** panel (add it once from the work item's Apps menu).
 
-The recorded session is a real Claude Code (subagent) session that added partial refunds to a small demo repository, test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line.
+The recorded session is a real Claude Code (subagent) session that added partial refunds to a small [demo repository](https://github.com/Chen931222/agent-receipts-demo-shop), test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line.
 
 ## Connect Claude Code
 
