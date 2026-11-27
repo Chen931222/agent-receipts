@@ -9,7 +9,7 @@
  * ingest_log  the last few accepted or refused sends, for the setup page. No receipt content.
  */
 
-import { sql, migrationRunner } from "@forge/sql";
+import { sql } from "@forge/sql";
 
 const MIGRATIONS = [
   [
@@ -55,12 +55,20 @@ const MIGRATIONS = [
 
 let ready = null;
 
-/** Runs the migrations once per function instance; already-applied ones are skipped. */
+/**
+ * Creates the tables once per function instance. Every statement is CREATE TABLE IF NOT EXISTS,
+ * so they run directly instead of through Forge's migration runner: after an uninstall and
+ * reinstall on 2026-11-27 the runner's own record said the migrations had run while the tables
+ * were gone ("Table ... ingest_log doesn't exist"), and it never created them again.
+ */
 export function ensureSchema() {
   if (!ready) {
-    let runner = migrationRunner;
-    for (const [name, ddl] of MIGRATIONS) runner = runner.enqueue(name, ddl);
-    ready = runner.run();
+    ready = (async () => {
+      for (const [, ddl] of MIGRATIONS) await sql.executeDDL(ddl);
+    })().catch((e) => {
+      ready = null; // try again on the next call instead of failing for the life of the instance
+      throw e;
+    });
   }
   return ready;
 }
