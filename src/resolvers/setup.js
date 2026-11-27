@@ -14,10 +14,11 @@ import api, { route, webTrigger, fetch } from "@forge/api";
 import { getToken, rotateToken } from "../token.js";
 import { recentIngests } from "../store.js";
 import { canView } from "../jira.js";
-import recorded from "../demo/recorded-session.js";
+import recorded, { followUp } from "../demo/recorded-session.js";
 
 const resolver = new Resolver();
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]{1,9}-[1-9][0-9]{0,8}$/;
+const REPLAY_ID = /^replay-[a-z0-9]{4,12}-[a-z0-9]{1,8}$/;
 
 async function isAdmin() {
   const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, {
@@ -36,6 +37,7 @@ resolver.define("getSetup", async () => {
     hasToken: Boolean(await getToken()),
     recent: await recentIngests(15),
     recorded: { startedAt: recorded.startedAt, testsTotal: recorded.testsTotal, filesTotal: recorded.filesTotal },
+    followUp: { testsTotal: followUp.testsTotal },
   };
 });
 
@@ -46,7 +48,7 @@ resolver.define("rotateToken", async () => {
 
 /**
  * Sends the recorded session to the web trigger exactly as the hook would: same URL, same token
- * header, same body shape. Only the work item key and the session id are changed, so each replay
+ * header, same body shape. Only the work item key and the session id are changed, so each first replay
  * becomes its own receipt on the chosen work item.
  */
 resolver.define("replay", async ({ payload }) => {
@@ -57,7 +59,17 @@ resolver.define("replay", async ({ payload }) => {
   const token = await getToken();
   if (!token) return { error: "Create the ingest token first." };
 
-  const body = { ...recorded, issueKey, sessionId: `replay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` };
+  // The follow-up continues an earlier replay: same session id, so the web trigger replaces that
+  // receipt. The id must look like one this page made; the web trigger itself refuses a session
+  // that already reports to another work item.
+  let sessionId = `replay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  let source = recorded;
+  if (payload?.part === "followUp") {
+    sessionId = String(payload?.sessionId ?? "");
+    if (!REPLAY_ID.test(sessionId)) return { error: "Send the recorded session first." };
+    source = followUp;
+  }
+  const body = { ...source, issueKey, sessionId };
   const url = await webTrigger.getUrl("receipt-ingest");
   const res = await fetch(url, {
     method: "POST",

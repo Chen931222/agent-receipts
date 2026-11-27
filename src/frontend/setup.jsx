@@ -44,6 +44,7 @@ function App() {
   const [token, setToken] = useState(null);
   const [issueKey, setIssueKey] = useState("");
   const [replay, setReplay] = useState(null);
+  const [first, setFirst] = useState(null);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
@@ -77,6 +78,18 @@ function App() {
   const sendRecorded = () =>
     run("replay", async () => {
       const r = await invoke("replay", { issueKey });
+      if (r.error) setError(r.error);
+      else {
+        setReplay(r);
+        // Remember where the first part went, so the follow-up continues the same session.
+        setFirst(r.status === 200 ? { issueKey: r.sent.issueKey, sessionId: r.sent.sessionId } : null);
+        await load();
+      }
+    });
+
+  const sendFollowUp = () =>
+    run("followUp", async () => {
+      const r = await invoke("replay", { issueKey: first.issueKey, sessionId: first.sessionId, part: "followUp" });
       if (r.error) setError(r.error);
       else {
         setReplay(r);
@@ -152,6 +165,20 @@ function App() {
             </LoadingButton>
           </Inline>
         </Stack>
+        {first && (
+          <Stack space="space.100">
+            <Text>
+              Later the same day, a review asked the agent for one more change, and it ran the tests twice more ({setup.followUp.testsTotal} runs
+              in all). Approve the receipt on {first.issueKey} first if you want to see how the panel marks a receipt that changed after
+              approval, then send the rest of the session.
+            </Text>
+            <Inline>
+              <LoadingButton isLoading={busy === "followUp"} onClick={sendFollowUp}>
+                Send what the agent did next
+              </LoadingButton>
+            </Inline>
+          </Stack>
+        )}
         {replay && (
           <Stack space="space.100">
             <Text>

@@ -33,9 +33,10 @@ Jira settings → Apps → **Agent Receipts**:
 
 1. Create the ingest token.
 2. Under "Try it without Claude Code", enter a work item key and press **Send recorded session**. The app posts a recorded real Claude Code session to its own web trigger with the token, exactly as the hook does, and shows the body it sent and the answer.
-3. Open the work item: the receipt is in the **Agent Receipts** panel (add it once from the work item's Apps menu).
+3. Open the work item: the receipt is in the **Agent Receipts** panel (add it once from the work item's Apps menu). Press **Approve this receipt**: the approval is a Jira comment in your name.
+4. Back on the setup page, press **Send what the agent did next**. It sends the rest of the same session with the same session id, as the hook does after a later turn. The panel now says the receipt changed after approval and asks for a new one.
 
-The recorded session is a real Claude Code (subagent) session that added partial refunds to a small [demo repository](https://github.com/Chen931222/agent-receipts-demo-shop), test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line.
+The recorded session is a real Claude Code (subagent) session that added partial refunds to a small [demo repository](https://github.com/Chen931222/agent-receipts-demo-shop), test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line. Later that day a review asked it to refuse refunds on cancelled orders: one more failing test (18 passed, 1 failed), then the fix (19 passed). Both parts are the hook's own output for that session, with only the work item key and session id replaced.
 
 ## Connect Claude Code
 
