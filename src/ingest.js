@@ -71,6 +71,13 @@ export async function handleIngest(request, deps) {
   if (!checked.ok) return refuse(400, checked.errors.join("; "));
   const receipt = checked.receipt;
 
+  // A session stays on the work item it first reported to. Moving it would carry an approval made
+  // on one work item over to another; a session that really moved to new work starts a new one.
+  const attachedTo = await deps.issueOfSession(receipt.sessionId);
+  if (attachedTo && attachedTo !== receipt.issueKey) {
+    return refuse(409, "This session already reports to another work item. Start a new session for new work.", { sessionId: receipt.sessionId });
+  }
+
   const projectKey = await deps.projectOf(receipt.issueKey);
   if (!projectKey) return refuse(404, `Work item ${receipt.issueKey} not found on this site.`, { issueKey: receipt.issueKey, sessionId: receipt.sessionId });
 

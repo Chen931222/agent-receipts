@@ -77,21 +77,37 @@ const fromDb = (r) => ({
   updates: Number(r.updates),
 });
 
+/** The work item a session's receipt is attached to, or null for a new session. */
+export async function issueOfSession(sessionId) {
+  await ensureSchema();
+  const res = await sql.prepare("SELECT issue_key FROM receipts WHERE session_id = ?").bindParams(sessionId).execute();
+  return res.rows[0] ? res.rows[0].issue_key : null;
+}
+
 /**
  * Inserts the receipt for a new session, or replaces the stored one for a known session.
- * Returns the row id.
+ * A session stays on the work item it first reported to: the update only matches a row with the
+ * same session id AND the same work item, so a later send cannot move an approved receipt onto
+ * another work item (ingest.js refuses that case before getting here). Returns the row id.
  */
 export async function upsertReceipt({ receipt, projectKey, digest, now }) {
   await ensureSchema();
-  await sql
-    .prepare(
-      `INSERT INTO receipts (session_id, issue_key, project_key, payload, digest, first_received_at, received_at, updates)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-       ON DUPLICATE KEY UPDATE issue_key = VALUES(issue_key), project_key = VALUES(project_key),
-         payload = VALUES(payload), digest = VALUES(digest), received_at = VALUES(received_at), updates = updates + 1`,
-    )
-    .bindParams(receipt.sessionId, receipt.issueKey, projectKey, JSON.stringify(receipt), digest, now, now)
-    .execute();
+  const existing = await issueOfSession(receipt.sessionId);
+  if (existing === null) {
+    await sql
+      .prepare(
+        `INSERT INTO receipts (session_id, issue_key, project_key, payload, digest, first_received_at, received_at, updates)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+      )
+      .bindParams(receipt.sessionId, receipt.issueKey, projectKey, JSON.stringify(receipt), digest, now, now)
+      .execute();
+  } else {
+    if (existing !== receipt.issueKey) throw new Error("session belongs to another work item");
+    await sql
+      .prepare("UPDATE receipts SET payload = ?, digest = ?, received_at = ?, updates = updates + 1 WHERE session_id = ? AND issue_key = ?")
+      .bindParams(JSON.stringify(receipt), digest, now, receipt.sessionId, receipt.issueKey)
+      .execute();
+  }
   const res = await sql.prepare("SELECT id FROM receipts WHERE session_id = ?").bindParams(receipt.sessionId).execute();
   return Number(res.rows[0].id);
 }

@@ -84,6 +84,7 @@ function App() {
       }
     });
 
+  if (setup && setup.error) return <SectionMessage appearance="error"><Text>{setup.error}</Text></SectionMessage>;
   if (!setup) return error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : <Spinner label="Loading" />;
 
   const rows = setup.recent.map((e, i) => ({

@@ -66,8 +66,8 @@ The hook never blocks or fails a session; problems are printed to stderr.
 - Claude Code only. Other agents would need their own hook.
 - The receipt is as honest as the transcript: it records what the agent's tool calls did, not whether the code is correct. A person still reviews the change.
 - Test detection is by command pattern (npm/pnpm/yarn test, vitest, jest, pytest, go test, cargo test, gradle, mvn, dotnet, rspec, phpunit). A custom script that runs tests under another name is not counted.
-- One receipt per session. A session that switches work items moves its receipt to the latest one.
-- Anyone holding the ingest token can post receipts for any work item on the site. Treat it like a password; replacing it on the setup page cuts off old hooks.
+- One receipt per session, on the work item it first reported to. If the branch changes to another work item mid-session, later sends are refused (409): start a new session for new work. This keeps an approval from moving to a work item nobody approved.
+- The ingest token is one per site. Anyone holding it can post receipts for any work item on the site, and can tell from the answer whether a work item key exists. Treat it like a password; replacing it on the setup page cuts off old hooks. Per-project tokens are not built.
 
 ## Development
 

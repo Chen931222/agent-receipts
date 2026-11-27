@@ -5,12 +5,13 @@
 import { handleIngest } from "./ingest.js";
 import { getToken } from "./token.js";
 import { projectOfAsApp } from "./jira.js";
-import { logIngest, upsertReceipt } from "./store.js";
+import { issueOfSession, logIngest, upsertReceipt } from "./store.js";
 
 /** Web trigger: the Claude Code hook posts receipts here. */
 export async function ingest(request) {
   return handleIngest(request, {
     getToken,
+    issueOfSession,
     projectOf: projectOfAsApp,
     upsert: upsertReceipt,
     log: logIngest,

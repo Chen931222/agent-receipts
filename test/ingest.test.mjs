@@ -19,6 +19,7 @@ function deps(over = {}) {
   return {
     calls,
     getToken: async () => "s3cret-token-value",
+    issueOfSession: async () => null,
     projectOf: async (k) => (k === "PAY-7" ? "PAY" : null),
     upsert: async (row) => {
       calls.upsert.push(row);
@@ -69,6 +70,15 @@ describe("handleIngest", () => {
     expect((await handleIngest(req(receipt, undefined, "GET"), d)).statusCode).toBe(405);
     expect(d.calls.upsert).toEqual([]);
     expect(d.calls.log.map((l) => l.status)).toEqual([400, 413, 400, 404, 405]);
+  });
+
+  it("keeps a session on the work item it first reported to", async () => {
+    const d = deps({ issueOfSession: async () => "PAY-3" });
+    const res = await handleIngest(req(receipt), d);
+    expect(res.statusCode).toBe(409);
+    expect(d.calls.upsert).toEqual([]);
+    const same = deps({ issueOfSession: async () => "PAY-7" });
+    expect((await handleIngest(req(receipt), same)).statusCode).toBe(200);
   });
 
   it("does not fail the request when logging fails", async () => {

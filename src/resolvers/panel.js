@@ -26,7 +26,9 @@ function approvalComment(row) {
   const tok = tokenTotals(r);
   const tests =
     t.state === "none" ? "no tests were run" : `${t.runs} test run${t.runs === 1 ? "" : "s"}, last one: ${runText(t.last)} (${t.last.command})`;
-  const line = `Approved agent receipt AR-${row.id}: ${r.filesTotal} file${r.filesTotal === 1 ? "" : "s"} changed, ${tests}, ${tok.output.toLocaleString("en-US")} output tokens. Session ${r.sessionId}.`;
+  // The session id is not written here: comments are widely visible, and the id is what a later
+  // send uses to update the receipt.
+  const line = `Approved agent receipt AR-${row.id}: ${r.filesTotal} file${r.filesTotal === 1 ? "" : "s"} changed, ${tests}, ${tok.output.toLocaleString("en-US")} output tokens.`;
   return { type: "doc", version: 1, content: [{ type: "paragraph", content: [{ type: "text", text: line }] }] };
 }
 

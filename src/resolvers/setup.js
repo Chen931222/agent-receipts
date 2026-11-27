@@ -29,6 +29,8 @@ async function isAdmin() {
 }
 
 resolver.define("getSetup", async () => {
+  // The admin page is only shown to admins, but resolvers are callable on their own: check again.
+  if (!(await isAdmin())) return { error: "Only Jira admins can open the Agent Receipts setup." };
   return {
     url: await webTrigger.getUrl("receipt-ingest"),
     hasToken: Boolean(await getToken()),
