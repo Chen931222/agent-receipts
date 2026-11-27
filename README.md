@@ -12,7 +12,7 @@ Built with Atlassian Forge for Codegeist 2026.
 |---|---|
 | Paths of edited files, relative to the repository | File contents, diffs |
 | Edits outside the repository: a count only | Their paths |
-| Test commands: the runner and subcommand only, such as `npm test` or `npx vitest run`, with pass/fail from the exit status | Arguments, flags, environment variables, URLs, command output |
+| Test commands: the runner and subcommand only, such as `npm test` or `npx vitest run`, with pass/fail and counts from the runner's own summary line, or from the exit status when there is none | Arguments, flags, environment variables, URLs, command output |
 | Token counts per model | Prompts, replies, the conversation |
 | Session id, branch name, Claude Code version, start and last activity time | Account ids or names |
 
@@ -23,7 +23,8 @@ The hook builds the receipt locally ([hook/summarize.mjs](hook/summarize.mjs)); 
 All judgements are plain code over the stored numbers ([src/receipt/view.js](src/receipt/view.js)). Rovo only phrases what the actions return.
 
 - Tests are judged by the **last** test run in the session: that is the state the work was left in.
-- The verdict, in order: last test run failed; no tests were run; changed after approval; tests passed and approved; tests passed, not yet approved.
+- The verdict, in order: last test run failed; no tests were run; last test result unknown (output piped and no summary line found); changed after approval; tests passed and approved; tests passed, not yet approved.
+- Evidence can only make a result worse: a failing exit status that is visible always counts as failed, and any failure line in the output fails the run even if a later line says passed.
 - An approval stores a SHA-256 digest of the receipt the reviewer saw. A later send with different content makes the approval "changed".
 - A chained command (`npm ci && npm test`) has one exit status for the whole line. Such runs are marked, because the failure may come from another step.
 
