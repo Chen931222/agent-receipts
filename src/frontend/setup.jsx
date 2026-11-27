@@ -151,7 +151,7 @@ function App() {
         <Heading as="h3">Try it without Claude Code</Heading>
         <Text>
           Sends a recorded Claude Code session ({setup.recorded.testsTotal} test runs, {setup.recorded.filesTotal} files) to the web
-          trigger above with your token, exactly as the hook does. The receipt then shows on the work item you name.
+          trigger above with your token and the body the hook sends; only the work item key and session id are replaced. The receipt then shows on the work item you name.
         </Text>
         <Stack space="space.050">
           <Label labelFor="issue-key">Work item key</Label>

@@ -30,7 +30,8 @@ export function canonical(value) {
 /**
  * What the tests say, judged by the last run, because that is the state the work was left in.
  * "none": no test command ran. "passing"/"failing": the last run's result.
- * "unknown": the last run's output had no summary line and a pipe hid its exit status.
+ * "unknown": the last run's output had no summary line, and a later step on the same command line
+ * (a pipe, `||`, `;`) decided the exit status.
  */
 export function testState(receipt) {
   const runs = receipt.tests || [];
@@ -49,7 +50,7 @@ export function runText(t) {
   if (t.counts) return `${t.counts.failed} failed, ${t.counts.passed} passed`;
   if (t.passed === true) return "passed (exit status)";
   if (t.passed === false) return "failed (exit status)";
-  return "result unknown: output piped, no summary line";
+  return "result unknown: a later step decided the exit status, no summary line";
 }
 
 /** Token totals over all models. */

@@ -23,7 +23,7 @@ The hook builds the receipt locally ([hook/summarize.mjs](hook/summarize.mjs)); 
 All judgements are plain code over the stored numbers ([src/receipt/view.js](src/receipt/view.js)). Rovo only phrases what the actions return.
 
 - Tests are judged by the **last** test run in the session: that is the state the work was left in.
-- The verdict, in order: last test run failed; no tests were run; last test result unknown (output piped and no summary line found); changed after approval; tests passed and approved; tests passed, not yet approved.
+- The verdict, in order: last test run failed; no tests were run; last test result unknown (a later step on the same command line, such as a pipe, `||` or `;`, decided the exit status, and no summary line was found); changed after approval; tests passed and approved; tests passed, not yet approved.
 - Evidence can only make a result worse: a failing exit status that is visible always counts as failed, and any failure line in the output fails the run even if a later line says passed.
 - An approval stores a SHA-256 digest of the receipt the reviewer saw. A later send with different content makes the approval "changed".
 - A chained command (`npm ci && npm test`) has one exit status for the whole line. Such runs are marked, because the failure may come from another step.
@@ -33,11 +33,11 @@ All judgements are plain code over the stored numbers ([src/receipt/view.js](src
 Jira settings → Apps → **Agent Receipts**:
 
 1. Create the ingest token.
-2. Under "Try it without Claude Code", enter a work item key and press **Send recorded session**. The app posts a recorded real Claude Code session to its own web trigger with the token, exactly as the hook does, and shows the body it sent and the answer.
+2. Under "Try it without Claude Code", enter a work item key and press **Send recorded session**. The app posts a recorded real Claude Code session to its own web trigger, with the same token and the same body shape the hook sends (only the work item key and session id are replaced), and shows the body it sent and the answer. The setup page needs a Jira admin.
 3. Open the work item: the receipt is in the **Agent Receipts** panel (add it once from the work item's Apps menu). Press **Approve this receipt**: the approval is a Jira comment in your name.
 4. Back on the setup page, press **Send what the agent did next**. It sends the rest of the same session with the same session id, as the hook does after a later turn. The panel now says the receipt changed after approval and asks for a new one.
 
-The recorded session is a real Claude Code (subagent) session that added partial refunds to a small [demo repository](https://github.com/Chen931222/agent-receipts-demo-shop), test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line. Later that day a review asked it to refuse refunds on cancelled orders: one more failing test (18 passed, 1 failed), then the fix (19 passed). Both parts are the hook's own output for that session, with only the work item key and session id replaced.
+The recorded session is a real Claude Code (subagent) session that added partial refunds to a small [demo repository](https://github.com/Chen931222/agent-receipts-demo-shop), test-first: the receipt shows the first run with 14 failed and 3 passed, then 17 passed. The agent piped the test output through `tail`, which hides the exit status; the result comes from vitest's own summary line. Later that day a review asked it to refuse refunds on cancelled orders: one more failing test (18 passed, 1 failed), then the fix (19 passed). Both parts are the hook's own output for that session, with only the work item key and session id replaced. By the second part the branch had been merged into main, which has no work item key: the real hook sends nothing then unless `AGENT_RECEIPTS_ISSUE` names the work item.
 
 ## Connect Claude Code
 
@@ -69,6 +69,7 @@ The hook never blocks or fails a session; problems are printed to stderr.
 - The receipt is as honest as the transcript: it records what the agent's tool calls did, not whether the code is correct. A person still reviews the change.
 - Test detection is by command pattern (npm/pnpm/yarn test, vitest, jest, pytest, go test, cargo test, gradle, mvn, dotnet, rspec, phpunit). A custom script that runs tests under another name is not counted.
 - One receipt per session, on the work item it first reported to. If the branch changes to another work item mid-session, later sends are refused (409): start a new session for new work. This keeps an approval from moving to a work item nobody approved.
+- The work item comes from the branch name. On a branch without a key (for example `main` after a merge) the hook sends nothing unless `AGENT_RECEIPTS_ISSUE` is set.
 - The ingest token is one per site. Anyone holding it can post receipts for any work item on the site, and can tell from the answer whether a work item key exists. Treat it like a password; replacing it on the setup page cuts off old hooks. Per-project tokens are not built.
 
 ## Development

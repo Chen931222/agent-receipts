@@ -119,11 +119,22 @@ function lastSummaryCounts(lines, idx) {
   return null;
 }
 
-/** True when the test step's exit status is hidden by a pipe that follows it. */
-export function exitHiddenByPipe(command, segment) {
+/**
+ * True when something after the test step decides the command line's exit status, so a failing
+ * test run can still end in success: a pipe (`npm test | tail`), `||` (`npm test || true`), `;` or a
+ * new line (`npm test; echo done`). Only `&&` keeps a failure visible, because the line stops at the
+ * failing step. Redirections (`2>&1`, `> out.txt`) do not change the exit status.
+ */
+export function exitHidden(command, segment) {
   const i = command.indexOf(segment);
   if (i < 0) return false;
-  return /^\s*(2>&1\s*)?\|(?!\|)/.test(command.slice(i + segment.length));
+  const rest = command
+    .slice(i + segment.length)
+    .replace(/^(\s*(\d?>&\d|\d?>>?\s*[^\s|;&]+))*/, "")
+    .trim();
+  if (!rest) return false;
+  if (!rest.startsWith("&&")) return true;
+  return /\|\||;|\n|\|/.test(rest.replace(/&&/g, ""));
 }
 
 /** True when a shell command runs tests somewhere in it. */
@@ -304,7 +315,7 @@ export function summarize(entries, { sessionId, root, issueKey = null, branch = 
         //  3. Piped and no summary: unknown, not "passed".
         //  4. Exit 0, not piped, no summary: passed by exit status.
         const counts = parseTestCounts(res.output);
-        const piped = exitHiddenByPipe(use.input.command, seg);
+        const piped = exitHidden(use.input.command, seg);
         let passed;
         let source;
         if (!piped && res.isError) {

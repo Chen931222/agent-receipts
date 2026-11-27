@@ -78,8 +78,11 @@ export default {
  * The same session later that day. A review asked the agent to refuse refunds on cancelled
  * orders (commit "PAY-7 review: refuse refunds on cancelled orders" in the demo repository). It
  * wrote a failing test (18 passed, 1 failed), then the fix (19 passed). This is the hook's
- * --dry-run output for the whole session at that point, unchanged except the work item key: the
- * branch had been merged, so the transcript's last branch is main.
+ * --dry-run output for the whole session at that point. The branch had been merged by then, so the
+ * transcript's last branch is main and the hook found no work item key in it (issueKey null): the
+ * real hook sends nothing in that case unless AGENT_RECEIPTS_ISSUE is set, which is how this part was
+ * sent from the developer's machine on 2026-11-27. Here the key is filled in as PAY-7; nothing else
+ * is changed.
  *
  * "Send what the agent did next" sends this with the same session id as the first replay, so the
  * stored receipt is replaced, as it is when the real hook sends again after a later turn. If the

@@ -6,7 +6,7 @@ import {
   issueKeyFromBranch,
   parseJsonl,
   relativePath,
-  exitHiddenByPipe,
+  exitHidden,
   parseTestCounts,
   summarize,
   testSegment,
@@ -225,10 +225,17 @@ describe("test results hidden by pipes", () => {
     expect(parseTestCounts("nothing here")).toBe(null);
   });
 
-  it("knows when a pipe follows the test step", () => {
-    expect(exitHiddenByPipe("npm test 2>&1 | tail", "npm test")).toBe(true);
-    expect(exitHiddenByPipe("npm test || echo fail", "npm test")).toBe(false);
-    expect(exitHiddenByPipe("npm test && git status", "npm test")).toBe(false);
+  it("knows when a later step decides the exit status", () => {
+    expect(exitHidden("npm test 2>&1 | tail", "npm test")).toBe(true);
+    expect(exitHidden("npm test || true", "npm test")).toBe(true);
+    expect(exitHidden("npm test || echo fail", "npm test")).toBe(true);
+    expect(exitHidden("npm test; echo done", "npm test")).toBe(true);
+    expect(exitHidden("npm test\necho done", "npm test")).toBe(true);
+    expect(exitHidden("npm test && git status || true", "npm test")).toBe(true);
+    expect(exitHidden("npm test && git status", "npm test")).toBe(false);
+    expect(exitHidden("npm test > out.txt 2>&1", "npm test")).toBe(false);
+    expect(exitHidden("cd app && npm test", "npm test")).toBe(false);
+    expect(exitHidden("npm test", "npm test")).toBe(false);
   });
 });
 

@@ -48,7 +48,7 @@ resolver.define("rotateToken", async () => {
 });
 
 /**
- * Sends the recorded session to the web trigger exactly as the hook would: same URL, same token
+ * Sends the recorded session to the web trigger the way the hook does: same URL, same token
  * header, same body shape. Only the work item key and the session id are changed, so each first replay
  * becomes its own receipt on the chosen work item.
  */
